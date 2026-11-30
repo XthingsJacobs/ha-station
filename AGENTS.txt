@@ -1,0 +1,22 @@
+# Project Guidelines
+
+## Project scope
+
+This repository contains the Xthings Station custom integration for Home Assistant. Keep user-facing documentation focused on installation, Xthings Cloud authentication, remote access, browser SSO, troubleshooting, and security considerations.
+
+## Changes
+
+- Follow the existing Home Assistant integration structure and configuration flow.
+- Keep changes focused on the requested behavior and avoid unrelated refactors.
+- Do not commit credentials, access tokens, generated `frpc.toml` files, or private service URLs.
+- Update `README.md` when a user-visible installation or configuration behavior changes.
+
+## Verification
+
+- Run `git diff --check` before committing.
+- Validate JSON and YAML files after editing them.
+- Run the relevant Home Assistant or Python checks when the development environment provides them.
+
+## Release synchronization
+
+GitLab is the source repository. Release tags matching `release-*` are synchronized to the public GitHub repository by GitLab CI. `AGENTS.txt` and `.gitlab-ci.yml` are internal GitLab files and must not be included in that GitHub export.
