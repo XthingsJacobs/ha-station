@@ -1,0 +1,15 @@
+{
+  "domain": "xthings_station",
+  "name": "Xthings Station",
+  "codeowners": ["@Xthings"],
+  "config_flow": true,
+  "connectivity": ["cloud"],
+  "dependencies": ["http"],
+  "documentation": "https://gitlab.anvizsys.com:6062/U-tec/sandbox/ha-station",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "loggers": ["custom_components.xthings_station"],
+  "quality_scale": "bronze",
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
