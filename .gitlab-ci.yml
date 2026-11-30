@@ -21,4 +21,4 @@ publish-ha-xthings-station:
     - git checkout --detach "$CI_COMMIT_SHA"
     - git filter-branch --force --index-filter 'git rm -rf --cached --ignore-unmatch .gitlab-ci.yml AGENTS.txt' --prune-empty -- HEAD
     - git remote add github "https://x-access-token:${GITHUB_TOKEN}@github.com/XthingsJacobs/ha-xthings-station.git"
-    - git push --force github HEAD:main
+    - git push --force github HEAD:refs/heads/main
