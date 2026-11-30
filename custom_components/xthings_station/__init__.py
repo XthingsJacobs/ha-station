@@ -60,7 +60,7 @@ async def async_unload_entry(
     instance_id = await async_get_instance_id(hass)
     try:
         await client.async_unbind(instance_id)
-    except XthingsCloudApiError, TimeoutError:
+    except (XthingsCloudApiError, TimeoutError):
         LOGGER.exception("Failed to unbind Home Assistant during unload")
     await entry.runtime_data.sso_manager.async_revoke_sessions()
     await entry.runtime_data.async_stop_websocket()
@@ -77,7 +77,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         instance_id = await async_get_instance_id(hass)
         try:
             await client.async_unbind(instance_id)
-        except XthingsCloudApiError, TimeoutError:
+        except (XthingsCloudApiError, TimeoutError):
             LOGGER.exception("FRP stopped, but failed to unbind Home Assistant")
 
 
@@ -94,7 +94,7 @@ async def _async_bind_and_enable_remote_access(
             instance_id,
             sso_ha_user_id=owner.id,
         )
-    except XthingsCloudApiError, TimeoutError:
+    except (XthingsCloudApiError, TimeoutError):
         await async_disable_remote_access(hass)
         LOGGER.exception("Failed to bind Home Assistant; remote access is stopped")
         return
