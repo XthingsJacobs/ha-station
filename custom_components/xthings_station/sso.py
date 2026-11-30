@@ -117,17 +117,24 @@ class XthingsSsoManager:
 
     def _origin(self, request: web.Request) -> str:
         """Return the browser-visible origin used by the HA frontend."""
+        forwarded_proto = (
+            request.headers.get("X-Forwarded-Proto", "").split(",", 1)[0].strip()
+        )
+        forwarded_host = (
+            request.headers.get("X-Forwarded-Host", "").split(",", 1)[0].strip()
+        )
+        if forwarded_proto or forwarded_host:
+            scheme = forwarded_proto or request.scheme
+            host = forwarded_host or request.host
+            return f"{scheme}://{host}".rstrip("/")
+
         external_url = self.hass.config.external_url
         if external_url:
             parsed = urlsplit(external_url)
             return urlunsplit(
                 (parsed.scheme, parsed.netloc, parsed.path, "", "")
             ).rstrip("/")
-        forwarded_proto = (
-            request.headers.get("X-Forwarded-Proto", "").split(",", 1)[0].strip()
-        )
-        scheme = forwarded_proto or request.scheme
-        return f"{scheme}://{request.host}"
+        return f"{request.scheme}://{request.host}".rstrip("/")
 
     async def async_revoke_sessions(self) -> None:
         """Revoke refresh tokens created by the SSO bridge."""
