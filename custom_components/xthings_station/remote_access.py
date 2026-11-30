@@ -1,7 +1,11 @@
 """Remote access management via FRP."""
 
 import asyncio
+import json
+import os
+from ipaddress import ip_network
 from pathlib import Path
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -15,6 +19,8 @@ from .frp_process import (
 from .ha_xthings_cloud import XthingsCloudApiClient
 
 FRPC_CONFIG_FILENAME = "frpc.toml"
+HTTP_STORAGE_FILENAME = ".storage/http"
+TRUSTED_PROXY = "127.0.0.1"
 
 
 def _get_frp_dir() -> Path:
@@ -42,11 +48,132 @@ async def _async_stop_frpc(hass: HomeAssistant) -> None:
     hass.data.pop(f"{DOMAIN}_frpc_process", None)
 
 
+def _atomic_write(path: Path, content: str, mode: int | None = None) -> None:
+    """Write a text file atomically, preserving its permissions."""
+    temporary = path.with_name(f".{path.name}.xthings-tmp")
+    try:
+        temporary.write_text(content, encoding="utf-8")
+        if mode is not None:
+            os.chmod(temporary, mode)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _ensure_yaml_trusted_proxy(path: Path) -> None:
+    """Ensure configuration.yaml trusts the local FRP HTTP proxy."""
+    if not path.exists():
+        raise FileNotFoundError(path)
+
+    content = path.read_text(encoding="utf-8")
+    lines = content.splitlines(keepends=True)
+    http_index = next(
+        (index for index, line in enumerate(lines) if line.rstrip() == "http:"),
+        None,
+    )
+    if http_index is None:
+        block = (
+            "\n# Required by Xthings Station FRP remote access\n"
+            "http:\n"
+            "  use_x_forwarded_for: true\n"
+            "  trusted_proxies:\n"
+            f"    - {TRUSTED_PROXY}\n"
+        )
+        _atomic_write(path, content.rstrip() + "\n" + block, path.stat().st_mode)
+        return
+
+    http_indent = len(lines[http_index]) - len(lines[http_index].lstrip())
+    block_end = len(lines)
+    for index in range(http_index + 1, len(lines)):
+        stripped = lines[index].strip()
+        indent = len(lines[index]) - len(lines[index].lstrip())
+        if stripped and not stripped.startswith("#") and indent <= http_indent:
+            block_end = index
+            break
+
+    trusted_index = next(
+        (
+            index
+            for index in range(http_index + 1, block_end)
+            if lines[index].strip() == "trusted_proxies:"
+        ),
+        None,
+    )
+    if trusted_index is not None:
+        trusted_indent = len(lines[trusted_index]) - len(lines[trusted_index].lstrip())
+        list_end = trusted_index + 1
+        item_indent: int | None = None
+        while list_end < block_end:
+            stripped = lines[list_end].strip()
+            indent = len(lines[list_end]) - len(lines[list_end].lstrip())
+            if stripped.startswith("-") and indent > trusted_indent:
+                item_indent = indent
+                if stripped[len("-") :].strip() == TRUSTED_PROXY:
+                    return
+                list_end += 1
+                continue
+            if not stripped or stripped.startswith("#"):
+                list_end += 1
+                continue
+            break
+        indent = item_indent if item_indent is not None else trusted_indent + 2
+        lines.insert(list_end, f"{' ' * indent}- {TRUSTED_PROXY}\n")
+        _atomic_write(path, "".join(lines), path.stat().st_mode)
+        return
+
+    insert_at = block_end
+    indent = http_indent + 2
+    lines[insert_at:insert_at] = [
+        f"{' ' * indent}trusted_proxies:\n",
+        f"{' ' * (indent + 2)}- {TRUSTED_PROXY}\n",
+    ]
+    _atomic_write(path, "".join(lines), path.stat().st_mode)
+
+
+def _ensure_http_storage_trusted_proxy(path: Path) -> None:
+    """Ensure Home Assistant's migrated HTTP storage trusts the proxy."""
+    if not path.exists():
+        return
+    data = json.loads(path.read_text(encoding="utf-8"))
+    stable = data.setdefault("data", {}).setdefault("stable", {})
+    trusted = stable.setdefault("trusted_proxies", [])
+    if not isinstance(trusted, list):
+        raise ValueError("Home Assistant HTTP trusted_proxies is not a list")
+    if TRUSTED_PROXY in trusted:
+        return
+    trusted.append(TRUSTED_PROXY)
+    _atomic_write(path, json.dumps(data, indent=2) + "\n", path.stat().st_mode)
+
+
+def _ensure_http_proxy_config(hass: HomeAssistant) -> None:
+    """Ensure both Home Assistant HTTP configuration stores trust local FRP."""
+    config_dir = Path(hass.config.config_dir)
+    _ensure_yaml_trusted_proxy(config_dir / "configuration.yaml")
+    _ensure_http_storage_trusted_proxy(config_dir / HTTP_STORAGE_FILENAME)
+
+
+def _ensure_runtime_trusted_proxy(hass: HomeAssistant) -> None:
+    """Apply the proxy trust to the running HTTP server without a restart."""
+    trusted_proxies = getattr(hass.http, "trusted_proxies", None)
+    if trusted_proxies is None:
+        raise RuntimeError("Home Assistant HTTP server has no trusted proxy list")
+    proxy_network = ip_network(TRUSTED_PROXY)
+    if not any(proxy == proxy_network for proxy in trusted_proxies):
+        trusted_proxies.append(proxy_network)
+
+
 async def async_enable_remote_access(
     hass: HomeAssistant, client: XthingsCloudApiClient, client_id: str
 ) -> str | None:
     """Fetch cloud FRP settings, write config, and start frpc."""
     await _async_stop_frpc(hass)
+    try:
+        await asyncio.to_thread(_ensure_http_proxy_config, hass)
+        _ensure_runtime_trusted_proxy(hass)
+    except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as err:
+        LOGGER.error("Failed to configure Home Assistant trusted proxy: %s", err)
+        return None
+
     frpc_path = await async_ensure_frpc(async_get_clientsession(hass), _get_frp_dir())
     if not frpc_path:
         return None
