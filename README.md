@@ -47,7 +47,7 @@ When remote access is enabled, the integration obtains the tunnel settings from 
 
 The integration also binds the current Home Assistant instance to the owner account used during setup. If Xthings Cloud offers a Station sign-in link for this instance, completing that link can create a short-lived Home Assistant browser session and return you to the Home Assistant frontend.
 
-For the tunnel to work correctly, the integration may add or validate the following reverse-proxy settings in `configuration.yaml`:
+For the tunnel to work correctly, configure the following reverse-proxy settings in `configuration.yaml` before enabling remote access:
 
 ```yaml
 http:
@@ -56,7 +56,7 @@ http:
     - 127.0.0.1
 ```
 
-Do not remove these settings while remote access is enabled unless you understand the reverse-proxy implications. Disable remote access from **Settings > Devices & services > Xthings Station > Configure** before removing the integration.
+The integration does not modify `configuration.yaml`. If your Home Assistant configuration already contains an `http:` section, add these values without removing your existing settings. Disable remote access from **Settings > Devices & services > Xthings Station > Configure** before removing the integration.
 
 ## Privacy and security
 
