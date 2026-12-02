@@ -3,24 +3,12 @@
 from typing import Any, override
 
 import probatio
-from homeassistant.config_entries import (
-    ConfigEntry,
-    ConfigFlow,
-    ConfigFlowResult,
-    OptionsFlow,
-)
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_TOKEN
-from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 
-from .const import (
-    CONF_REFRESH_TOKEN,
-    CONF_REMOTE_ACCESS,
-    DEFAULT_REMOTE_ACCESS,
-    DOMAIN,
-    LOGGER,
-)
+from .const import CONF_REFRESH_TOKEN, DOMAIN, LOGGER
 from .ha_xthings_cloud import (
     XthingsCloudApiClient,
     XthingsCloudApiError,
@@ -53,13 +41,6 @@ class XthingsCloudConfigFlow(ConfigFlow, domain=DOMAIN):
     """Xthings Station config flow."""
 
     VERSION = 1
-
-    @staticmethod
-    @callback
-    @override
-    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        """Return the options flow."""
-        return XthingsCloudOptionsFlow(config_entry)
 
     @override
     async def async_step_user(
@@ -97,11 +78,6 @@ class XthingsCloudConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_TOKEN: token_data["token"],
                         CONF_REFRESH_TOKEN: token_data["refresh_token"],
                     },
-                    options={
-                        CONF_REMOTE_ACCESS: user_input.get(
-                            CONF_REMOTE_ACCESS, DEFAULT_REMOTE_ACCESS
-                        ),
-                    },
                 )
 
         return self.async_show_form(
@@ -110,39 +86,7 @@ class XthingsCloudConfigFlow(ConfigFlow, domain=DOMAIN):
                 {
                     probatio.Required(CONF_EMAIL): str,
                     probatio.Required(probatio.Secret(CONF_PASSWORD)): str,
-                    probatio.Required(
-                        CONF_REMOTE_ACCESS, default=DEFAULT_REMOTE_ACCESS
-                    ): bool,
                 }
             ),
             errors=errors,
-        )
-
-
-class XthingsCloudOptionsFlow(OptionsFlow):
-    """Handle Xthings Station integration options."""
-
-    def __init__(self, config_entry: ConfigEntry) -> None:
-        """Initialize the options flow."""
-        self._config_entry = config_entry
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Handle options flow."""
-        if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
-
-        return self.async_show_form(
-            step_id="init",
-            data_schema=probatio.Schema(
-                {
-                    probatio.Required(
-                        CONF_REMOTE_ACCESS,
-                        default=self._config_entry.options.get(
-                            CONF_REMOTE_ACCESS, DEFAULT_REMOTE_ACCESS
-                        ),
-                    ): bool,
-                }
-            ),
         )

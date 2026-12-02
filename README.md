@@ -36,10 +36,9 @@ You can also install the integration manually by copying the `custom_components/
 1. Open **Settings > Devices & services**.
 2. Select **Add integration** and search for **Xthings Station**.
 3. Enter the email address and password for your Xthings account.
-4. Choose whether **Enable remote access** should be turned on.
-5. Submit the form and wait for Home Assistant to finish connecting to Xthings Cloud.
+4. Submit the form and wait for Home Assistant to finish connecting to Xthings Cloud.
 
-Remote access is enabled by default. You can change it later from the integration's **Configure** menu. Only one Xthings Station configuration is supported in a Home Assistant instance.
+Remote access is enabled automatically. Only one Xthings Station configuration is supported in a Home Assistant instance.
 
 ## Using remote access and SSO
 
@@ -49,7 +48,7 @@ The integration also binds the current Home Assistant instance to the owner acco
 
 When remote access is enabled, the integration ensures that Home Assistant trusts the local FRP proxy at `127.0.0.1`. It updates the `http.trusted_proxies` setting in `configuration.yaml` and, on installations that use migrated HTTP storage, the corresponding `.storage/http` entry. The running HTTP server is updated immediately; a future Home Assistant restart retains the setting. Existing settings are preserved and the operation is idempotent.
 
-If the configuration files cannot be read or updated, remote access is not started and the integration logs the configuration error. Disable remote access from **Settings > Devices & services > Xthings Station > Configure** before removing the integration.
+If the configuration files cannot be read or updated, remote access is not started and the integration logs the configuration error. Remove the integration to stop remote access.
 
 ## Privacy and security
 

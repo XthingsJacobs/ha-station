@@ -23,30 +23,14 @@
       "user": {
         "data": {
           "email": "[%key:common::config_flow::data::email%]",
-          "password": "[%key:common::config_flow::data::password%]",
-          "remote_access": "Enable remote access"
+          "password": "[%key:common::config_flow::data::password%]"
         },
         "data_description": {
           "email": "The email address used to register your Xthings account.",
-          "password": "Your Xthings account password.",
-          "remote_access": "Expose Home Assistant through an Xthings Station FRP tunnel."
+          "password": "Your Xthings account password."
         },
         "description": "Please enter your Xthings account credentials.",
         "title": "Xthings Station Login"
-      }
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "data": {
-          "remote_access": "Enable remote access",
-          "sso_ha_user_id": "Home Assistant user for remote sign-in"
-        },
-        "data_description": {
-          "remote_access": "Expose Home Assistant through an Xthings Station FRP tunnel.",
-          "sso_ha_user_id": "Choose the HA user who may sign in through Xthings Station. Leave blank to disable SSO."
-        }
       }
     }
   }
