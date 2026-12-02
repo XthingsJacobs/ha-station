@@ -21,6 +21,7 @@ from .ha_xthings_cloud import XthingsCloudApiClient
 FRPC_CONFIG_FILENAME = "frpc.toml"
 HTTP_STORAGE_FILENAME = ".storage/http"
 TRUSTED_PROXY = "127.0.0.1"
+USE_X_FORWARDED_FOR = "use_x_forwarded_for"
 USE_X_FRAME_OPTIONS = "use_x_frame_options"
 
 
@@ -194,6 +195,18 @@ def _ensure_yaml_trusted_proxy(path: Path) -> None:
         _atomic_write(path, "".join(lines), path.stat().st_mode)
 
 
+def _ensure_http_storage_forwarded_for_enabled(path: Path) -> None:
+    """Enable forwarded-header processing in migrated HTTP storage."""
+    if not path.exists():
+        return
+    data = json.loads(path.read_text(encoding="utf-8"))
+    stable = data.setdefault("data", {}).setdefault("stable", {})
+    if stable.get(USE_X_FORWARDED_FOR) is True:
+        return
+    stable[USE_X_FORWARDED_FOR] = True
+    _atomic_write(path, json.dumps(data, indent=2) + "\n", path.stat().st_mode)
+
+
 def _ensure_http_storage_frame_options_disabled(path: Path) -> None:
     """Disable HA's global frame protection in migrated HTTP storage."""
     if not path.exists():
@@ -228,6 +241,7 @@ def _ensure_http_proxy_config(hass: HomeAssistant) -> None:
     storage_path = config_dir / HTTP_STORAGE_FILENAME
     _ensure_yaml_http_frame_options_disabled(yaml_path)
     _ensure_yaml_trusted_proxy(yaml_path)
+    _ensure_http_storage_forwarded_for_enabled(storage_path)
     _ensure_http_storage_frame_options_disabled(storage_path)
     _ensure_http_storage_trusted_proxy(storage_path)
 
