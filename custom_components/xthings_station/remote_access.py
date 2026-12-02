@@ -21,6 +21,7 @@ from .ha_xthings_cloud import XthingsCloudApiClient
 FRPC_CONFIG_FILENAME = "frpc.toml"
 HTTP_STORAGE_FILENAME = ".storage/http"
 TRUSTED_PROXY = "127.0.0.1"
+USE_X_FRAME_OPTIONS = "use_x_frame_options"
 
 
 def _get_frp_dir() -> Path:
@@ -58,6 +59,48 @@ def _atomic_write(path: Path, content: str, mode: int | None = None) -> None:
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def _ensure_yaml_http_frame_options_disabled(path: Path) -> None:
+    """Allow the remote HA frontend to be embedded by the cloud portal."""
+    if not path.exists():
+        raise FileNotFoundError(path)
+
+    content = path.read_text(encoding="utf-8")
+    lines = content.splitlines(keepends=True)
+    http_index = next(
+        (index for index, line in enumerate(lines) if line.rstrip() == "http:"),
+        None,
+    )
+    if http_index is None:
+        block = (
+            "\n# Required by Xthings Station remote access embedding\n"
+            "http:\n"
+            f"  {USE_X_FRAME_OPTIONS}: false\n"
+        )
+        _atomic_write(path, content.rstrip() + "\n" + block, path.stat().st_mode)
+        return
+
+    http_indent = len(lines[http_index]) - len(lines[http_index].lstrip())
+    block_end = len(lines)
+    for index in range(http_index + 1, len(lines)):
+        stripped = lines[index].strip()
+        indent = len(lines[index]) - len(lines[index].lstrip())
+        if stripped and not stripped.startswith("#") and indent <= http_indent:
+            block_end = index
+            break
+
+    setting_indent = http_indent + 2
+    prefix = f"{' ' * setting_indent}{USE_X_FRAME_OPTIONS}:"
+    for index in range(http_index + 1, block_end):
+        if lines[index].lstrip().startswith(f"{USE_X_FRAME_OPTIONS}:"):
+            newline = "\n" if lines[index].endswith("\n") else ""
+            lines[index] = f"{prefix} false{newline}"
+            _atomic_write(path, "".join(lines), path.stat().st_mode)
+            return
+
+    lines[http_index + 1 : http_index + 1] = [f"{prefix} false\n"]
+    _atomic_write(path, "".join(lines), path.stat().st_mode)
 
 
 def _ensure_yaml_trusted_proxy(path: Path) -> None:
@@ -130,6 +173,18 @@ def _ensure_yaml_trusted_proxy(path: Path) -> None:
     _atomic_write(path, "".join(lines), path.stat().st_mode)
 
 
+def _ensure_http_storage_frame_options_disabled(path: Path) -> None:
+    """Disable HA's global frame protection in migrated HTTP storage."""
+    if not path.exists():
+        return
+    data = json.loads(path.read_text(encoding="utf-8"))
+    stable = data.setdefault("data", {}).setdefault("stable", {})
+    if stable.get(USE_X_FRAME_OPTIONS) is False:
+        return
+    stable[USE_X_FRAME_OPTIONS] = False
+    _atomic_write(path, json.dumps(data, indent=2) + "\n", path.stat().st_mode)
+
+
 def _ensure_http_storage_trusted_proxy(path: Path) -> None:
     """Ensure Home Assistant's migrated HTTP storage trusts the proxy."""
     if not path.exists():
@@ -146,10 +201,14 @@ def _ensure_http_storage_trusted_proxy(path: Path) -> None:
 
 
 def _ensure_http_proxy_config(hass: HomeAssistant) -> None:
-    """Ensure both Home Assistant HTTP configuration stores trust local FRP."""
+    """Ensure HTTP config trusts FRP and allows the remote portal to frame HA."""
     config_dir = Path(hass.config.config_dir)
-    _ensure_yaml_trusted_proxy(config_dir / "configuration.yaml")
-    _ensure_http_storage_trusted_proxy(config_dir / HTTP_STORAGE_FILENAME)
+    yaml_path = config_dir / "configuration.yaml"
+    storage_path = config_dir / HTTP_STORAGE_FILENAME
+    _ensure_yaml_http_frame_options_disabled(yaml_path)
+    _ensure_yaml_trusted_proxy(yaml_path)
+    _ensure_http_storage_frame_options_disabled(storage_path)
+    _ensure_http_storage_trusted_proxy(storage_path)
 
 
 def _ensure_runtime_trusted_proxy(hass: HomeAssistant) -> None:

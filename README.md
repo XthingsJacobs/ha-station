@@ -46,7 +46,7 @@ When remote access is enabled, the integration obtains the tunnel settings from 
 
 The integration also binds the current Home Assistant instance to the owner account used during setup. If Xthings Cloud offers a Station sign-in link for this instance, completing that link can create a short-lived Home Assistant browser session and return you to the Home Assistant frontend.
 
-When remote access is enabled, the integration ensures that Home Assistant trusts the local FRP proxy at `127.0.0.1`. It updates the `http.trusted_proxies` setting in `configuration.yaml` and, on installations that use migrated HTTP storage, the corresponding `.storage/http` entry. The running HTTP server is updated immediately; a future Home Assistant restart retains the setting. Existing settings are preserved and the operation is idempotent.
+When remote access is enabled, the integration ensures that Home Assistant trusts the local FRP proxy at `127.0.0.1` and allows the remote portal to embed the Home Assistant frontend. It updates `http.trusted_proxies` and `http.use_x_frame_options: false` in `configuration.yaml` and, on installations that use migrated HTTP storage, the corresponding `.storage/http` entries. The frame-header setting takes effect after the next Home Assistant restart; existing settings are preserved where possible and the operation is idempotent.
 
 If the configuration files cannot be read or updated, remote access is not started and the integration logs the configuration error. Remove the integration to stop remote access.
 
