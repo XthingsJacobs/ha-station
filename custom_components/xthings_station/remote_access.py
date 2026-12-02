@@ -142,35 +142,56 @@ def _ensure_yaml_trusted_proxy(path: Path) -> None:
         ),
         None,
     )
-    if trusted_index is not None:
-        trusted_indent = len(lines[trusted_index]) - len(lines[trusted_index].lstrip())
-        list_end = trusted_index + 1
-        item_indent: int | None = None
-        while list_end < block_end:
-            stripped = lines[list_end].strip()
-            indent = len(lines[list_end]) - len(lines[list_end].lstrip())
-            if stripped.startswith("-") and indent > trusted_indent:
-                item_indent = indent
-                if stripped[len("-") :].strip() == TRUSTED_PROXY:
-                    return
-                list_end += 1
-                continue
-            if not stripped or stripped.startswith("#"):
-                list_end += 1
-                continue
-            break
-        indent = item_indent if item_indent is not None else trusted_indent + 2
-        lines.insert(list_end, f"{' ' * indent}- {TRUSTED_PROXY}\n")
+    if trusted_index is None:
+        indent = http_indent + 2
+        lines[block_end:block_end] = [
+            f"{' ' * indent}trusted_proxies:\n",
+            f"{' ' * (indent + 2)}- {TRUSTED_PROXY}\n",
+        ]
         _atomic_write(path, "".join(lines), path.stat().st_mode)
         return
 
-    insert_at = block_end
-    indent = http_indent + 2
-    lines[insert_at:insert_at] = [
-        f"{' ' * indent}trusted_proxies:\n",
-        f"{' ' * (indent + 2)}- {TRUSTED_PROXY}\n",
-    ]
-    _atomic_write(path, "".join(lines), path.stat().st_mode)
+    trusted_indent = len(lines[trusted_index]) - len(lines[trusted_index].lstrip())
+    item_indent = trusted_indent + 2
+    list_end = trusted_index + 1
+    while list_end < block_end:
+        stripped = lines[list_end].strip()
+        if not stripped or stripped.startswith("#"):
+            list_end += 1
+            continue
+        if stripped.startswith("-"):
+            # Treat wrongly indented legacy entries as part of this list so
+            # they can be normalized or removed instead of breaking YAML.
+            list_end += 1
+            continue
+        break
+
+    normalized: list[str] = []
+    proxy_seen = False
+    changed = False
+    for line in lines[trusted_index + 1 : list_end]:
+        stripped = line.strip()
+        if stripped.startswith("-"):
+            value = stripped[1:].strip()
+            if value == TRUSTED_PROXY:
+                if proxy_seen:
+                    changed = True
+                    continue
+                proxy_seen = True
+            newline = "\n" if line.endswith("\n") else ""
+            replacement = f"{' ' * item_indent}{stripped}{newline}"
+            if replacement != line:
+                changed = True
+            normalized.append(replacement)
+        else:
+            normalized.append(line)
+
+    if not proxy_seen:
+        normalized.append(f"{' ' * item_indent}- {TRUSTED_PROXY}\n")
+        changed = True
+    if changed:
+        lines[trusted_index + 1 : list_end] = normalized
+        _atomic_write(path, "".join(lines), path.stat().st_mode)
 
 
 def _ensure_http_storage_frame_options_disabled(path: Path) -> None:
