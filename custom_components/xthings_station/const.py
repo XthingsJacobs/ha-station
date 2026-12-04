@@ -3,7 +3,7 @@
 import logging
 
 DOMAIN = "xthings_station"
-MODEL = "ha_station"
+MODEL = "HA-Station"
 LOGGER = logging.getLogger(__package__)
 
 CONF_REFRESH_TOKEN = "refresh_token"
