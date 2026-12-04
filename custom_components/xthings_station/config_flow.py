@@ -8,7 +8,16 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 
-from .const import CONF_REFRESH_TOKEN, DOMAIN, LOGGER, MODEL
+from .const import (
+    CONF_DEVICE_API_URL,
+    CONF_DEVICE_TOKEN,
+    CONF_DEVICE_TOKEN_EXPIRES_IN,
+    CONF_DEVICE_TOKEN_EXPIRES_OUT,
+    CONF_REFRESH_TOKEN,
+    DOMAIN,
+    LOGGER,
+    MODEL,
+)
 from .ha_xthings_cloud import (
     XthingsCloudApiClient,
     XthingsCloudApiError,
@@ -58,6 +67,9 @@ class XthingsCloudConfigFlow(ConfigFlow, domain=DOMAIN):
                     user_input[CONF_EMAIL],
                     user_input[CONF_PASSWORD],
                     client_id=f"{MODEL}-{instance_id}",
+                    device_uuid=instance_id,
+                    device_version=self.hass.config.version,
+                    device_model=MODEL,
                 )
             except XthingsCloudAuthError as err:
                 errors["base"] = _error_from_exception(err)
@@ -77,6 +89,14 @@ class XthingsCloudConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_EMAIL: user_input[CONF_EMAIL],
                         CONF_TOKEN: token_data["token"],
                         CONF_REFRESH_TOKEN: token_data["refresh_token"],
+                        CONF_DEVICE_TOKEN: token_data[CONF_DEVICE_TOKEN],
+                        CONF_DEVICE_API_URL: token_data[CONF_DEVICE_API_URL],
+                        CONF_DEVICE_TOKEN_EXPIRES_IN: token_data.get(
+                            CONF_DEVICE_TOKEN_EXPIRES_IN
+                        ),
+                        CONF_DEVICE_TOKEN_EXPIRES_OUT: token_data.get(
+                            CONF_DEVICE_TOKEN_EXPIRES_OUT
+                        ),
                     },
                 )
 
