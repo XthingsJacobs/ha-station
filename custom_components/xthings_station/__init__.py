@@ -1,5 +1,7 @@
 """Xthings Station integration for Home Assistant."""
 
+import time
+
 from homeassistant.const import CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
@@ -7,7 +9,17 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CONF_CLOUD_BOUND, DOMAIN, LOGGER, MODEL
+from .const import (
+    CONF_CLOUD_BOUND,
+    CONF_DEVICE_API_URL,
+    CONF_DEVICE_TOKEN,
+    CONF_DEVICE_TOKEN_EXPIRES_IN,
+    CONF_DEVICE_TOKEN_EXPIRES_OUT,
+    CONF_REFRESH_TOKEN,
+    DOMAIN,
+    LOGGER,
+    MODEL,
+)
 from .coordinator import XthingsCloudConfigEntry, XthingsCloudRuntimeData
 from .ha_xthings_cloud import XthingsCloudApiClient, XthingsCloudApiError
 from .remote_access import async_disable_remote_access, async_enable_remote_access
@@ -27,7 +39,67 @@ async def async_setup_entry(
 ) -> None:
     """Set up config entry."""
     session = async_get_clientsession(hass)
-    client = XthingsCloudApiClient(session, token=entry.data[CONF_TOKEN])
+    client = XthingsCloudApiClient(
+        session,
+        token=entry.data[CONF_TOKEN],
+        device_token=entry.data.get(CONF_DEVICE_TOKEN),
+        device_api_url=entry.data.get(CONF_DEVICE_API_URL),
+    )
+    instance_id = await async_get_instance_id(hass)
+    try:
+        device_token_expired = False
+        if client.is_token_expired():
+            token_data = await client.async_refresh_token(
+                entry.data[CONF_REFRESH_TOKEN],
+                device_uuid=instance_id,
+                device_version=hass.config.version,
+                device_model=MODEL,
+            )
+            hass.config_entries.async_update_entry(
+                entry,
+                data={
+                    **entry.data,
+                    CONF_TOKEN: token_data[CONF_TOKEN],
+                    CONF_REFRESH_TOKEN: token_data[CONF_REFRESH_TOKEN],
+                    CONF_DEVICE_TOKEN: token_data[CONF_DEVICE_TOKEN],
+                    CONF_DEVICE_API_URL: token_data[CONF_DEVICE_API_URL],
+                    CONF_DEVICE_TOKEN_EXPIRES_IN: token_data.get(
+                        CONF_DEVICE_TOKEN_EXPIRES_IN
+                    ),
+                    CONF_DEVICE_TOKEN_EXPIRES_OUT: token_data.get(
+                        CONF_DEVICE_TOKEN_EXPIRES_OUT
+                    ),
+                },
+            )
+        else:
+            device_token_expires_out = entry.data.get(CONF_DEVICE_TOKEN_EXPIRES_OUT)
+            device_token_expired = not isinstance(
+                device_token_expires_out, (int, float)
+            ) or device_token_expires_out <= time.time() + 60
+        if not client.is_token_expired() and (
+            not client.device_token or device_token_expired
+        ):
+            token_data = await client.async_get_device_token(
+                instance_id, hass.config.version, MODEL
+            )
+            hass.config_entries.async_update_entry(
+                entry,
+                data={
+                    **entry.data,
+                    CONF_DEVICE_TOKEN: token_data[CONF_DEVICE_TOKEN],
+                    CONF_DEVICE_API_URL: token_data[CONF_DEVICE_API_URL],
+                    CONF_DEVICE_TOKEN_EXPIRES_IN: token_data.get(
+                        CONF_DEVICE_TOKEN_EXPIRES_IN
+                    ),
+                    CONF_DEVICE_TOKEN_EXPIRES_OUT: token_data.get(
+                        CONF_DEVICE_TOKEN_EXPIRES_OUT
+                    ),
+                },
+            )
+    except (XthingsCloudApiError, TimeoutError):
+        LOGGER.exception("Failed to refresh Xthings Cloud tokens")
+        return
+
     runtime_data = XthingsCloudRuntimeData(hass, client, entry)
     entry.runtime_data = runtime_data
 

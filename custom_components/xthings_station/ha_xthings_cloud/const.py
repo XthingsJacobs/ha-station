@@ -1,13 +1,15 @@
 """Constants for Xthings Cloud API."""
 
 API_BASE_URL = "https://api.cloud.xthings.com/ha"
+DEVICE_TOKEN_URL = "https://uemc.u-tec.com/device/token/ha"
 
 # Auth endpoints
 API_LOGIN = f"{API_BASE_URL}/auth/login"
 API_REFRESH_TOKEN = f"{API_BASE_URL}/auth/refresh"
 
 # Device endpoints
-API_DEVICES = f"{API_BASE_URL}/device"
+DEVICE_API_CLOUD_ROOT = f"{API_BASE_URL}/device"
+API_DEVICES = DEVICE_API_CLOUD_ROOT
 API_DEVICE_STATUS = f"{API_BASE_URL}/device/status"
 
 # Switch control
