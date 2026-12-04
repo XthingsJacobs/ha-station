@@ -294,7 +294,11 @@ class XthingsCloudApiClient:
         """Bind a Home Assistant instance to the cloud account."""
         return await self._request(
             API_BIND,
-            json={"instance_id": uuid, "sso_ha_user_id": sso_ha_user_id},
+            json={
+                "instance_id": uuid,
+                "model": model,
+                "sso_ha_user_id": sso_ha_user_id,
+            },
         )
 
     async def async_unbind(self, uuid: str) -> dict[str, Any]:

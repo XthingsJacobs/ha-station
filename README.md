@@ -9,7 +9,6 @@ This is a community-maintained Home Assistant custom integration. It is not part
 - **Remote access through Xthings Cloud**: optionally open your Home Assistant instance through the Xthings Station secure tunnel, without configuring port forwarding on your router.
 - **Xthings account sign-in**: sign in to the integration with the email address and password used for your Xthings account.
 - **Browser SSO**: when remote access is enabled, Xthings Station can complete the Xthings Cloud sign-in flow and open Home Assistant as the bound Home Assistant owner.
-- **Automatic connection maintenance**: the integration keeps its cloud connection running and refreshes expired session tokens when possible.
 
 ## Requirements
 

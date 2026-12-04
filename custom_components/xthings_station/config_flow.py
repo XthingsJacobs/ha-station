@@ -8,7 +8,7 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, CONF_TOKEN
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 
-from .const import CONF_REFRESH_TOKEN, DOMAIN, LOGGER
+from .const import CONF_REFRESH_TOKEN, DOMAIN, LOGGER, MODEL
 from .ha_xthings_cloud import (
     XthingsCloudApiClient,
     XthingsCloudApiError,
@@ -57,7 +57,7 @@ class XthingsCloudConfigFlow(ConfigFlow, domain=DOMAIN):
                 token_data = await client.async_login(
                     user_input[CONF_EMAIL],
                     user_input[CONF_PASSWORD],
-                    client_id=instance_id,
+                    client_id=f"{MODEL}-{instance_id}",
                 )
             except XthingsCloudAuthError as err:
                 errors["base"] = _error_from_exception(err)

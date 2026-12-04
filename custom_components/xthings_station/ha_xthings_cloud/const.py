@@ -42,6 +42,3 @@ API_FRP_HTTP = f"{API_BASE_URL}/frp/get/http"
 
 # Auth error codes that trigger re-login
 AUTH_ERROR_CODES = {20001, 20011, 20012, 21022}
-
-# WebSocket
-WS_URL = "wss://api.cloud.xthings.com/api/ws"
