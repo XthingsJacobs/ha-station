@@ -4,3 +4,4 @@ __pycache__/
 .venv/
 .idea/
 core/
+custom_components/xthings_station/frp/
