@@ -9,7 +9,7 @@
   "integration_type": "hub",
   "iot_class": "cloud_push",
   "loggers": ["custom_components.xthings_station"],
-  "requirements": ["ha-xthings-station>=1.1.0"],
+  "requirements": ["ha-xthings-station>=1.0.0"],
   "quality_scale": "bronze",
   "single_config_entry": true,
   "version": "1.1.0"
