@@ -73,10 +73,10 @@ Open the integration's **Configure** menu and turn off **Enable remote access**.
 
 ## Compatibility and support
 
-This integration uses the `xthings_station` domain and can coexist with Home Assistant's built-in `xthings_cloud` integration. It does not download a separate Python package: the required Xthings Cloud client is bundled with this repository.
+This integration uses the `xthings_station` domain and can coexist with Home Assistant's built-in `xthings_cloud` integration. The cloud client is installed from PyPI as the `ha-xthings-station` package.
 
 For bugs or questions, open an issue in this repository and include your Home Assistant version, integration version, and relevant redacted log messages. Do not include credentials or tokens.
 
 ## License
 
-The bundled `ha_xthings_station` client includes its own Apache-2.0 license notice in [`custom_components/xthings_station/licenses/ha-xthings-station-LICENSE`](custom_components/xthings_station/licenses/ha-xthings-station-LICENSE). Other project files are maintained under the terms of this repository.
+The standalone `ha-xthings-station` package is published under Apache-2.0. Other project files are maintained under the terms of this repository.
