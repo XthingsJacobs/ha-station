@@ -41,7 +41,8 @@ publish-ha-xthings-station-plugin:
     - git checkout --detach "$CI_COMMIT_SHA"
     - test -f pypi/ha-xthings-station/pyproject.toml
     - VERSION="${CI_COMMIT_TAG#plugin-}"
-    - test -n "$VERSION"
+    - VERSION="${VERSION#ha-xthings-station-}"
+    - 'case "$VERSION" in [0-9]*) ;; *) echo "Unsupported plugin tag: $CI_COMMIT_TAG"; exit 1 ;; esac'
     - sed -i "s/^version = .*/version = \"$VERSION\"/" pypi/ha-xthings-station/pyproject.toml
     - cp -a pypi/ha-xthings-station/. export-root
     - rm -rf export-root/.git export-root/pypi
@@ -49,7 +50,7 @@ publish-ha-xthings-station-plugin:
     - git init
     - git checkout -b main
     - git add .
-    - git commit -m "release: ha-xthings-station $VERSION"
+    - 'git commit -m "release: ha-xthings-station $VERSION"'
     - git remote add github "https://x-access-token:${GITHUB_TOKEN}@github.com/XthingsJacobs/ha-xthings-station.git"
     - git push --force github main:refs/heads/main
     - git push --force github "HEAD:refs/tags/${CI_COMMIT_TAG}"
