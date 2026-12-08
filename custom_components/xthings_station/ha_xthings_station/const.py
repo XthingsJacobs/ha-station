@@ -1,11 +1,12 @@
-"""Constants for Xthings Cloud API."""
+"""Endpoints and constants for Xthings Station cloud APIs."""
 
 API_BASE_URL = "https://api.cloud.xthings.com/ha"
+STATION_API_BASE_URL = "https://api.cloud.xthings.com/api/device/station"
 DEVICE_TOKEN_URL = "https://uemc.u-tec.com/device/token/ha"
 
 # Auth endpoints
-API_LOGIN = f"{API_BASE_URL}/auth/login"
-API_REFRESH_TOKEN = f"{API_BASE_URL}/auth/refresh"
+API_LOGIN = f"{STATION_API_BASE_URL}/auth/login"
+API_REFRESH_TOKEN = f"{STATION_API_BASE_URL}/auth/refresh"
 
 # Device endpoints
 DEVICE_API_CLOUD_ROOT = f"{API_BASE_URL}/device"
@@ -31,16 +32,14 @@ API_BRITE_COLOR = f"{API_BASE_URL}/device/brite/command/color"
 API_LOCK_LOCK = f"{API_BASE_URL}/device/lock/command/lock"
 API_LOCK_UNLOCK = f"{API_BASE_URL}/device/lock/command/unlock"
 
-# Camera
-API_CAMERA_WEBRTC = f"{API_BASE_URL}/device/camera/command/webrtc"
-
 # Home Assistant binding
-API_BIND = f"{API_BASE_URL}/sso/bind"
-API_UNBIND = f"{API_BASE_URL}/unbind"
-API_SSO_EXCHANGE = f"{API_BASE_URL}/sso/exchange"
+API_BIND = f"{STATION_API_BASE_URL}/sso/bind"
+API_UNBIND = f"{STATION_API_BASE_URL}/unbind"
+API_SSO_EXCHANGE = f"{STATION_API_BASE_URL}/sso/exchange"
 
 # FRP remote access
-API_FRP_HTTP = f"{API_BASE_URL}/frp/get/http"
+API_DEVICE_FRP = f"{DEVICE_API_CLOUD_ROOT}/hastation/frp"
+API_IOT_AUTHORIZE = f"{DEVICE_API_CLOUD_ROOT}/iot/authorize/get"
 
 # Auth error codes that trigger re-login
 AUTH_ERROR_CODES = {20001, 20011, 20012, 21022}

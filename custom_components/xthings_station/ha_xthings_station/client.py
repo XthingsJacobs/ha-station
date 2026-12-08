@@ -1,4 +1,4 @@
-"""Xthings Cloud API client."""
+"""Xthings Station cloud API client."""
 
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ from .const import (
     API_BRITE_COLOR,
     API_BRITE_OFF,
     API_BRITE_ON,
-    API_CAMERA_WEBRTC,
+    API_DEVICE_FRP,
     API_DEVICE_STATUS,
+    API_IOT_AUTHORIZE,
     API_DEVICES,
-    API_FRP_HTTP,
     DEVICE_API_CLOUD_ROOT,
     DEVICE_TOKEN_URL,
     API_LOCK_LOCK,
@@ -50,6 +50,8 @@ _SENSITIVE_KEYS = {
     "nonce",
     "auth_token",
     "metadatas_jwt",
+    "username",
+    "clientid",
 }
 
 
@@ -65,8 +67,8 @@ def _redact_sensitive(value: Any) -> Any:
     return value
 
 
-class XthingsCloudApiClient:
-    """Async client for Xthings Cloud API.
+class XthingsStationApiClient:
+    """Async client for Xthings Station cloud APIs.
 
     Args:
         session: aiohttp.ClientSession instance (injected, not created internally).
@@ -193,11 +195,8 @@ class XthingsCloudApiClient:
             raise XthingsCloudAuthError("User token is not available")
         data = await self._request(
             DEVICE_TOKEN_URL,
-            json={
-                "token": self._token,
-                "data": {"uuid": uuid, "version": version, "model": model},
-            },
-            headers={"Content-Type": "application/json"},
+            json={"uuid": uuid, "version": version, "model": model},
+            headers=self._headers(),
         )
         device_token = data.get("token")
         urls = data.get("urls", {})
@@ -366,11 +365,6 @@ class XthingsCloudApiClient:
         """Unlock the device."""
         return await self._device_request(API_LOCK_UNLOCK, json={"uuid": device_id})
 
-    # ---- Camera ----
-
-    async def async_get_camera_webrtc(self, device_id: str) -> dict[str, Any]:
-        """Get camera KVS WebRTC credentials."""
-        return await self._device_request(API_CAMERA_WEBRTC, json={"uuid": device_id})
 
     async def async_bind(
         self,
@@ -396,8 +390,12 @@ class XthingsCloudApiClient:
     # ---- FRP Remote Access ----
 
     async def async_get_frp_config(self, client_id: str) -> dict[str, Any]:
-        """Get FRP remote access configuration."""
-        return await self._request(API_FRP_HTTP, json={"uuid": client_id})
+        """Get FRP configuration using the device token."""
+        return await self._device_request(API_DEVICE_FRP, json={"uuid": client_id})
+
+    async def async_get_iot_authorize(self) -> dict[str, Any]:
+        """Get AWS IoT Core custom-authorizer MQTT credentials."""
+        return await self._device_request(API_IOT_AUTHORIZE)
 
     async def async_ensure_frpc(self, save_dir: str) -> str | None:
         """Ensure the current platform's FRPC binary is available and current."""
@@ -433,3 +431,7 @@ class XthingsCloudApiClient:
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Failed to fetch snapshot from %s", url)
         return None
+
+
+# Backward-compatible name used by the Home Assistant integration.
+XthingsCloudApiClient = XthingsStationApiClient

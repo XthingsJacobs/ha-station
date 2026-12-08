@@ -1,4 +1,4 @@
-"""Exceptions for Xthings Cloud API."""
+"""Exceptions raised by Xthings Station cloud APIs."""
 
 from __future__ import annotations
 

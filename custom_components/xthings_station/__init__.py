@@ -2,7 +2,8 @@
 
 import time
 
-from homeassistant.const import CONF_TOKEN
+from homeassistant.const import CONF_TOKEN, __version__ as HA_VERSION
+from homeassistant.config_entries import ConfigEntryNotReady
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -21,7 +22,7 @@ from .const import (
     MODEL,
 )
 from .coordinator import XthingsCloudConfigEntry, XthingsCloudRuntimeData
-from .ha_xthings_cloud import XthingsCloudApiClient, XthingsCloudApiError
+from .ha_xthings_station import XthingsCloudApiClient, XthingsCloudApiError
 from .remote_access import async_disable_remote_access, async_enable_remote_access
 from .sso import XthingsSsoView
 
@@ -52,7 +53,7 @@ async def async_setup_entry(
             token_data = await client.async_refresh_token(
                 entry.data[CONF_REFRESH_TOKEN],
                 device_uuid=instance_id,
-                device_version=hass.config.version,
+                device_version=HA_VERSION,
                 device_model=MODEL,
             )
             hass.config_entries.async_update_entry(
@@ -80,7 +81,7 @@ async def async_setup_entry(
             not client.device_token or device_token_expired
         ):
             token_data = await client.async_get_device_token(
-                instance_id, hass.config.version, MODEL
+                instance_id, HA_VERSION, MODEL
             )
             hass.config_entries.async_update_entry(
                 entry,
@@ -96,12 +97,19 @@ async def async_setup_entry(
                     ),
                 },
             )
-    except (XthingsCloudApiError, TimeoutError):
-        LOGGER.exception("Failed to refresh Xthings Cloud tokens")
-        return
+    except (XthingsCloudApiError, TimeoutError) as err:
+        LOGGER.warning("Xthings Station unavailable; Home Assistant will retry: %s", err)
+        raise ConfigEntryNotReady from err
 
-    runtime_data = XthingsCloudRuntimeData(hass, client, entry)
+    runtime_data = XthingsCloudRuntimeData(
+        hass, client, entry, instance_id, MODEL, HA_VERSION
+    )
     entry.runtime_data = runtime_data
+
+    try:
+        await runtime_data.mqtt_manager.async_start()
+    except (XthingsCloudApiError, TimeoutError):
+        LOGGER.exception("Failed to start Xthings AWS IoT MQTT")
 
     if not entry.data.get(CONF_CLOUD_BOUND, False):
         if not await _async_bind(hass, client, entry):
@@ -116,6 +124,7 @@ async def async_unload_entry(
 ) -> None:
     """Unload config entry."""
     await async_disable_remote_access(hass)
+    await entry.runtime_data.mqtt_manager.async_stop()
     await entry.runtime_data.sso_manager.async_revoke_sessions()
 
 

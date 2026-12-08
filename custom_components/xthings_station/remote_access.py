@@ -10,13 +10,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import DOMAIN, LOGGER
-from .frp import async_ensure_frpc, build_frpc_toml
-from .frp_process import (
+from .ha_xthings_station import (
+    async_ensure_frpc,
     async_start_frpc,
     async_stop_frpc,
+    build_frpc_toml,
     remove_frpc_config,
 )
-from .ha_xthings_cloud import XthingsCloudApiClient
+from .ha_xthings_station import XthingsCloudApiClient
 
 FRPC_CONFIG_FILENAME = "frpc.toml"
 HTTP_STORAGE_FILENAME = ".storage/http"
