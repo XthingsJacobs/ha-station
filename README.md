@@ -22,7 +22,7 @@ This is a community-maintained Home Assistant custom integration. It is not part
 2. Choose **Add from link**.
 3. Paste the URL of this GitHub repository:
 
-   `https://github.com/XthingsJacobs/ha-xthings-station`
+   `https://github.com/XthingsJacobs/ha-station`
 
 4. Select **Integration** as the repository type.
 5. Install **Xthings Station**.
@@ -79,4 +79,4 @@ For bugs or questions, open an issue in this repository and include your Home As
 
 ## License
 
-The bundled `ha_xthings_cloud` client includes its own Apache-2.0 license notice in [`custom_components/xthings_station/licenses/ha-xthings-cloud-LICENSE`](custom_components/xthings_station/licenses/ha-xthings-cloud-LICENSE). Other project files are maintained under the terms of this repository.
+The bundled `ha_xthings_station` client includes its own Apache-2.0 license notice in [`custom_components/xthings_station/licenses/ha-xthings-station-LICENSE`](custom_components/xthings_station/licenses/ha-xthings-station-LICENSE). Other project files are maintained under the terms of this repository.

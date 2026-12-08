@@ -16,9 +16,9 @@ from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 
 from .const import DOMAIN, LOGGER
-from .ha_xthings_cloud import XthingsCloudApiClient, XthingsCloudApiError
+from .ha_xthings_station import XthingsCloudApiClient, XthingsCloudApiError
 
-SSO_URL = "/api/xthings_cloud/sso/callback"
+SSO_URL = "/api/xthings_station/sso/callback"
 SSO_CLIENT_NAME = "Xthings Station SSO"
 LEGACY_SSO_CLIENT_NAME = "Xthings Cloud SSO"
 SSO_ACCESS_TOKEN_EXPIRATION = timedelta(minutes=5)
@@ -93,7 +93,7 @@ class XthingsSsoManager:
             client_name=SSO_CLIENT_NAME,
             access_token_expiration=SSO_ACCESS_TOKEN_EXPIRATION,
         )
-        # Do not bind the browser token to the proxy's source IP; websocket requests may use a different proxy path.
+        # Do not bind the browser token to the proxy's source IP; requests may use a different proxy path.
         access_token = self.hass.auth.async_create_access_token(refresh_token)
         LOGGER.info("Xthings SSO session created for user %s at %s", user.id, origin)
         tokens = {
@@ -102,6 +102,7 @@ class XthingsSsoManager:
             "refresh_token": refresh_token.token,
             "expires": int(time.time() * 1000)
             + int(SSO_ACCESS_TOKEN_EXPIRATION.total_seconds() * 1000),
+            "expires_in": int(SSO_ACCESS_TOKEN_EXPIRATION.total_seconds()),
             "hassUrl": origin,
             "clientId": client_id,
         }
@@ -126,6 +127,8 @@ class XthingsSsoManager:
         if forwarded_proto or forwarded_host:
             scheme = forwarded_proto or request.scheme
             host = forwarded_host or request.host
+            if host.lower().endswith(".gw.xthings.com"):
+                scheme = "https"
             return f"{scheme}://{host}".rstrip("/")
 
         external_url = self.hass.config.external_url
@@ -134,6 +137,8 @@ class XthingsSsoManager:
             return urlunsplit(
                 (parsed.scheme, parsed.netloc, parsed.path, "", "")
             ).rstrip("/")
+        if request.host.lower().endswith(".gw.xthings.com"):
+            return f"https://{request.host}".rstrip("/")
         return f"{request.scheme}://{request.host}".rstrip("/")
 
     async def async_revoke_sessions(self) -> None:
