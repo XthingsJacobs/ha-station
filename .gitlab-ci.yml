@@ -44,7 +44,6 @@ publish-ha-xthings-station-plugin:
     - VERSION="${VERSION#ha-xthings-station-}"
     - 'case "$VERSION" in [0-9]*) ;; *) echo "Unsupported plugin tag: $CI_COMMIT_TAG"; exit 1 ;; esac'
     - sed -i "s/^version = .*/version = \"$VERSION\"/" pypi/ha-xthings-station/pyproject.toml
-    - rm -rf pypi/ha-xthings-station/.github
     - cp -a pypi/ha-xthings-station/. export-root
     - rm -rf export-root/.git export-root/pypi
     - cd export-root
