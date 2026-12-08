@@ -3,8 +3,8 @@
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .ha_xthings_station import XthingsCloudApiClient
-from .ha_xthings_station import XthingsMqttManager
+from ha_xthings_station import XthingsCloudApiClient
+from ha_xthings_station import XthingsMqttManager
 from .sso import XthingsSsoManager
 
 type XthingsCloudConfigEntry = ConfigEntry[XthingsCloudRuntimeData]

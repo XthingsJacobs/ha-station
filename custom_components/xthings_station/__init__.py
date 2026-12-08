@@ -22,7 +22,7 @@ from .const import (
     MODEL,
 )
 from .coordinator import XthingsCloudConfigEntry, XthingsCloudRuntimeData
-from .ha_xthings_station import XthingsCloudApiClient, XthingsCloudApiError
+from ha_xthings_station import XthingsCloudApiClient, XthingsCloudApiError
 from .remote_access import async_disable_remote_access, async_enable_remote_access
 from .sso import XthingsSsoView
 

@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ha-xthings-station"
+version = "1.0.0"
+description = "Async cloud API client and remote access helpers for Xthings Station"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [
+    {name = "Xthings", email = "dev@xthings.com"},
+]
+keywords = ["xthings", "iot", "smart-home", "home-assistant"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Framework :: AsyncIO",
+    "Topic :: Home Automation",
+]
+dependencies = [
+    "aiohttp>=3.9",
+    "aiomqtt>=2.0",
+    "cryptography>=41",
+    "PyJWT>=2.8",
+]
+
+[project.urls]
+Homepage = "https://github.com/XthingsJacobs/ha-xthings-station"
+Repository = "https://github.com/XthingsJacobs/ha-xthings-station"
+Issues = "https://github.com/XthingsJacobs/ha-xthings-station/issues"
+
+[tool.setuptools.packages.find]
+include = ["ha_xthings_station*"]

@@ -18,7 +18,7 @@ from .const import (
     LOGGER,
     MODEL,
 )
-from .ha_xthings_station import (
+from ha_xthings_station import (
     XthingsCloudApiClient,
     XthingsCloudApiError,
     XthingsCloudAuthError,

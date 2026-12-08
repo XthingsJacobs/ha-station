@@ -16,7 +16,7 @@ from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 
 from .const import DOMAIN, LOGGER
-from .ha_xthings_station import XthingsCloudApiClient, XthingsCloudApiError
+from ha_xthings_station import XthingsCloudApiClient, XthingsCloudApiError
 
 SSO_URL = "/api/xthings_station/sso/callback"
 SSO_CLIENT_NAME = "Xthings Station SSO"
